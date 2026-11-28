@@ -130,7 +130,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <p class="lbl">Apagar o que veio de uma fonte neste mês (para reenviar):</p>
 <div id="delSrc" class="chips"></div>
 </details>
-<p class="lbl" style="margin-top:20px;text-align:center">Versão 6</p>
+<p class="lbl" style="margin-top:20px;text-align:center">Versão 7</p>
 <p class="lbl" style="margin-top:20px">Cada mês = o que você efetivamente pagou nele: as faturas que vencem no mês (inteiras) + o extrato da conta do mês (dia 1 ao último dia).</p>
 </div>
 
@@ -217,7 +217,12 @@ function migrar(){if(R.grupos)return;const OLD="Bar, restaurante e lazer";
   R.cats=R.cats.filter(c=>c!==OLD&&!subs.includes(c));R.cats.splice(i<0?0:i,0,...subs);if(!R.cats.includes("Compras online"))R.cats.push("Compras online");
   R.grupos={[GRP]:["Bar","Restaurante","Lazer","Compras online"]};
   if(R.order&&R.order.length){R.order=R.order.map(c=>c===OLD?GRP:c).filter(c=>c!=="Compras online");if(!R.order.includes(GRP))R.order.unshift(GRP)}}
-function load(){let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.F)S=SEED;R=S.R;F=S.F;CARD=S.cartoes||{};R.fixas=R.fixas||[];R.fontes=R.fontes||FONTES0.slice();migrar()}
+function migrar2(){if((R.migr||0)>=2)return;const G=R.grupos&&R.grupos[GRP];
+  if(G&&!G.includes("Delivery"))G.push("Delivery");if(!R.cats.includes("Delivery"))R.cats.push("Delivery");
+  if(!R.cats.includes("Alimentação")){const i=R.cats.indexOf("Mercado");R.cats.splice(i<0?0:i,0,"Alimentação")}
+  for(const k of ["ROSANGELA GONCALVES BORGES","WLADEMIR AMERICO BORGES"])if(R.map[k])R.map[k].c="Alimentação";
+  if(R.order)R.order=R.order.filter(c=>c!=="Delivery");R.migr=2}
+function load(){let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.F)S=SEED;R=S.R;F=S.F;CARD=S.cartoes||{};R.fixas=R.fixas||[];R.fontes=R.fontes||FONTES0.slice();migrar();migrar2()}
 load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify({R,F,cartoes:CARD,v:1}))}catch(e){toast("Não consegui salvar no celular")}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -377,7 +382,7 @@ $("bOrdVal").onclick=()=>{R.order=[];save();render();toast("Voltou a ordenar por
 /* ---------- backup ---------- */
 $("bBak").onclick=()=>{const b=new Blob([JSON.stringify({R,F,cartoes:CARD,v:1})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="meus-gastos-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 $("bBakC").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({R,F,cartoes:CARD,v:1}));toast("Backup copiado")}catch(e){toast("Não consegui copiar")}};
-$("resArq").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const S=JSON.parse(await f.text());if(!S.F||!S.R)throw 0;R=S.R;F=S.F;CARD=S.cartoes||{};R.fixas=R.fixas||[];migrar();save();cur=null;render();toast("Backup restaurado")}catch(x){toast("Arquivo de backup inválido")}e.target.value=""};
+$("resArq").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const S=JSON.parse(await f.text());if(!S.F||!S.R)throw 0;R=S.R;F=S.F;CARD=S.cartoes||{};R.fixas=R.fixas||[];migrar();migrar2();save();cur=null;render();toast("Backup restaurado")}catch(x){toast("Arquivo de backup inválido")}e.target.value=""};
 
 /* ---------- importar (tudo local) ---------- */
 $("bImp").onclick=()=>{$("imp").classList.add("on");$("prev").innerHTML="";$("st").textContent="";preview=null};
