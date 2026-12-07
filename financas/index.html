@@ -15,6 +15,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
 /* VOICE: instrumento de precisão, direto — dinheiro é número
    IDEA: painel de medição: leitura do mês grande, categorias como escalas
@@ -78,6 +79,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .rule{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .inl{display:flex;gap:8px;margin:10px 0}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:9;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 12px 12px}
+.bc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;display:grid;gap:8px}.bc code{font-size:15px;word-break:break-all;line-height:1.5;font-variant-numeric:tabular-nums}.bc .pix{font-size:12px;max-height:90px;overflow:auto}
 .chk{border-radius:10px;padding:10px 12px;font-size:14px}.chk.ok{background:light-dark(#e6f4ea,#173222);color:var(--ok)}.chk.no{background:light-dark(#fdecea,#3a1c1a);color:var(--warn)}
 .pv.cf{background:light-dark(#fdecea,#3a1c1a)}
 .ov.on{display:block}
@@ -105,7 +107,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .rb .it{grid-template-columns:64px minmax(0,1fr) auto;cursor:default}
 </style></head><body>
 <div class="wrap">
-<header><h1>Meus gastos</h1><select id="mes" aria-label="Mês"></select><button class="pri" id="bImp">+ Adicionar</button></header>
+<header><h1>Meus gastos</h1><select id="mes" aria-label="Mês"></select><button id="bBol">Boleto/Pix</button><button class="pri" id="bImp">+ Adicionar</button></header>
 <section class="read"><div class="lbl" id="rLbl">Carregando…</div><div class="big" id="rTot">—</div><div class="sub" id="rSub"></div><div class="src" id="rSrc"></div></section>
 <div class="busca"><input type="search" id="busca" placeholder="Buscar por nome ou valor (ex.: posto, 45,60)" aria-label="Buscar compras"><div id="resBusca"></div></div>
 <h2>Por categoria</h2>
@@ -130,7 +132,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <p class="lbl">Apagar o que veio de uma fonte neste mês (para reenviar):</p>
 <div id="delSrc" class="chips"></div>
 </details>
-<p class="lbl" style="margin-top:20px;text-align:center">Versão 7</p>
+<p class="lbl" style="margin-top:20px;text-align:center">Versão 8 · <a href="#" id="bAtu" style="color:var(--acc)">Buscar atualização</a></p>
 <p class="lbl" style="margin-top:20px">Cada mês = o que você efetivamente pagou nele: as faturas que vencem no mês (inteiras) + o extrato da conta do mês (dia 1 ao último dia).</p>
 </div>
 
@@ -141,6 +143,13 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div class="st" id="st"></div>
 <div class="foot"><button class="pri" id="bLer">Ler</button></div>
 <div id="prev"></div>
+</div></div>
+<div class="ov" id="bol"><div class="sheet">
+<div class="row"><h2 style="margin:0">Código para pagar</h2><button id="bolFecha">Fechar</button></div>
+<label class="drop">Escolher PDF ou foto do boleto<br><span class="lbl" id="bolFn">boleto, conta de luz/água, condomínio, Pix</span><input type="file" id="bolArq" accept="application/pdf,image/*"></label>
+<div class="st" id="bolSt"></div>
+<div id="bolRes"></div>
+<p class="lbl">Lido aqui no celular. Nada é salvo nem enviado. O app confere os dígitos verificadores antes de mostrar, então só aparece código válido. Mesmo assim, confira valor e beneficiário no app do banco antes de pagar.</p>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -265,7 +274,7 @@ function render(){
   const srcs=[...new Set(all.map(i=>i.src||"?"))];
   $("delSrc").innerHTML=srcs.length?srcs.map(s=>`<button class="x" data-dsrc="${esc(s)}">Apagar ${esc(s)} de ${esc(mLbl(cur))}</button>`).join(""):`<span class="lbl">Nada neste mês.</span>`;
   $("rLbl").textContent=`Gasto do mês — ${mLbl(cur)}`;
-  if(!all.length){$("rTot").textContent=brl(0);$("rSub").innerHTML="";$("rSrc").innerHTML="";$("pendBox").innerHTML="";$("cats").innerHTML=`<div class="empty">Toque em <b>+ Adicionar</b> e mande os prints dos cartões e o extrato do Pix.</div>`;return}
+  if(!all.length){$("rTot").textContent=brl(0);$("rSub").innerHTML="";$("rSrc").innerHTML="";$("pendBox").innerHTML="";$("cats").innerHTML=`<div class="empty">Toque em <b>+ Adicionar</b> e escolha os PDFs das faturas e do extrato. Se tiver um backup, restaure em "Backup e apagar dados", lá embaixo.</div>`;return}
   const tot=sum(its);$("rTot").textContent=brl(tot);
   const prev=ms[ms.indexOf(cur)+1],pits=prev?live(F[prev]):[];
   let sub=`<span>${its.length} lançamentos</span>`;
@@ -378,6 +387,76 @@ document.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;if
 document.addEventListener("pointerup",e=>{if(e.pointerType==="mouse")endDG()});
 document.addEventListener("contextmenu",e=>{if(e.target.closest("#cats .cw.mv"))e.preventDefault()});
 $("bOrdVal").onclick=()=>{R.order=[];save();render();toast("Voltou a ordenar por valor")};
+
+$("bAtu").onclick=e=>{e.preventDefault();location.replace(location.pathname+"?v="+Date.now())};
+
+/* ---------- boleto / Pix ---------- */
+// ===== leitor de boleto / Pix (local) =====
+const BL={
+ m10(s){let sum=0,w=2;for(let i=s.length-1;i>=0;i--){let p=+s[i]*w;if(p>9)p=Math.floor(p/10)+p%10;sum+=p;w=w===2?1:2}const r=sum%10;return r?10-r:0},
+ m11ban(s){let sum=0,w=2;for(let i=s.length-1;i>=0;i--){sum+=+s[i]*w;w=w===9?2:w+1}const r=11-sum%11;return(r===0||r===10||r===11)?1:r},
+ m11conv(s){let sum=0,w=2;for(let i=s.length-1;i>=0;i--){sum+=+s[i]*w;w=w===9?2:w+1}const r=sum%11;return(r===0||r===1)?0:(r===10?1:11-r)},
+ // linha digitável bancária (47) -> válida?
+ linhaBanOk(l){if(!/^\d{47}$/.test(l))return false;const c1=l.slice(0,9),c2=l.slice(10,20),c3=l.slice(21,31);
+   if(BL.m10(c1)!=+l[9]||BL.m10(c2)!=+l[20]||BL.m10(c3)!=+l[31])return false;return BL.m11ban(BL.banToBar(l).replace(/^(.{4})./,"$1"))==+l[32]},
+ banToBar(l){return l.slice(0,4)+l[32]+l.slice(33,47)+l.slice(4,9)+l.slice(10,20)+l.slice(21,31)},
+ barToBan(b){const c1=b.slice(0,4)+b.slice(19,24),c2=b.slice(24,34),c3=b.slice(34,44);return c1+BL.m10(c1)+c2+BL.m10(c2)+c3+BL.m10(c3)+b[4]+b.slice(5,19)},
+ barBanOk(b){return/^\d{44}$/.test(b)&&b[0]!=="8"&&BL.m11ban(b.slice(0,4)+b.slice(5))==+b[4]},
+ // convênio / concessionária (48)
+ convDv(bl,ref){return ref==="6"||ref==="7"?BL.m10(bl):BL.m11conv(bl)},
+ linhaConvOk(l){if(!/^8\d{47}$/.test(l))return false;const ref=l[2];for(let i=0;i<4;i++){const bl=l.slice(i*12,i*12+11);if(BL.convDv(bl,ref)!=+l[i*12+11])return false}return true},
+ barToConv(b){const ref=b[2];let o="";for(let i=0;i<4;i++){const bl=b.slice(i*11,i*11+11);o+=bl+BL.convDv(bl,ref)}return o},
+ fmtBan(l){return`${l.slice(0,5)}.${l.slice(5,10)} ${l.slice(10,15)}.${l.slice(15,21)} ${l.slice(21,26)}.${l.slice(26,32)} ${l[32]} ${l.slice(33)}`},
+ fmtConv(l){return[0,1,2,3].map(i=>l.slice(i*12,i*12+11)+"-"+l[i*12+11]).join(" ")},
+ infoBan(l){const f=+l.slice(33,37),v=+l.slice(37)/100;let venc=null;if(f){const base=f>=1000&&Date.now()>Date.UTC(2025,1,21)?Date.UTC(2025,1,22)-1000*864e5:Date.UTC(1997,9,7);
+   const d=new Date(base+f*864e5);if(f<1000)d.setTime(Date.UTC(1997,9,7)+f*864e5);venc=d.toISOString().slice(0,10).split("-").reverse().join("/")}return{valor:v,venc}},
+ infoConv(l){const b=l.replace(/(\d{11})\d/g,"$1");return{valor:(b[2]==="6"||b[2]==="8")?+b.slice(4,15)/100:null,venc:null}},
+ crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,"0")},
+ pixOk(p){return/^000201/.test(p)&&/6304[0-9A-F]{4}$/i.test(p)&&BL.crc16(p.slice(0,-4))===p.slice(-4).toUpperCase()},
+ pixInfo(p){const t={};let i=0;while(i+4<=p.length){const id=p.slice(i,i+2),n=+p.slice(i+2,i+4);if(isNaN(n))break;t[id]=p.slice(i+4,i+4+n);i+=4+n}return{nome:t["59"]||"",valor:t["54"]?+t["54"]:null}},
+ // procura todos os códigos num texto
+ achar(text){const out=[],seen=new Set();const add=o=>{if(!seen.has(o.copia)){seen.add(o.copia);out.push(o)}};
+   const flat=text.replace(/\r/g,"");
+   // Pix copia e cola (pode vir quebrado em linhas)
+   for(const pj of [flat.replace(/\s*\n\s*/g,""),flat.replace(/\s*\n\s*/g," ")]){let st=pj.indexOf("000201");
+     while(st>=0){let e=pj.indexOf("6304",st+20);while(e>=0&&e-st<700){const p=pj.slice(st,e+8);if(BL.pixOk(p)){const i=BL.pixInfo(p);add({tipo:"Pix copia e cola",copia:p,mostra:p,valor:i.valor,nome:i.nome});break}e=pj.indexOf("6304",e+1)}st=pj.indexOf("000201",st+1)}}
+   // linhas digitáveis: junta dígitos de cada linha e de linhas vizinhas
+   const lines=flat.split("\n");const cands=[];
+   for(let a=0;a<lines.length;a++){let acc="";for(let b=a;b<Math.min(lines.length,a+3);b++){acc+=lines[b].replace(/[^\d]/g,"");cands.push(acc)}}
+   for(const c of cands){
+     for(let s=0;s+44<=c.length;s++){
+       const l47=c.slice(s,s+47);if(l47.length===47&&BL.linhaBanOk(l47)){const i=BL.infoBan(l47);add({tipo:"Boleto",copia:l47,mostra:BL.fmtBan(l47),valor:i.valor,venc:i.venc})}
+       const l48=c.slice(s,s+48);if(l48.length===48&&BL.linhaConvOk(l48)){const i=BL.infoConv(l48);add({tipo:"Conta de consumo / convênio",copia:l48,mostra:BL.fmtConv(l48),valor:i.valor})}
+     }
+     if(c.length===44){if(BL.barBanOk(c)){const l=BL.barToBan(c);const i=BL.infoBan(l);add({tipo:"Boleto",copia:l,mostra:BL.fmtBan(l),valor:i.valor,venc:i.venc})}
+       else if(c[0]==="8"){const l=BL.barToConv(c);if(BL.linhaConvOk(l)){const i=BL.infoConv(l);add({tipo:"Conta de consumo / convênio",copia:l,mostra:BL.fmtConv(l),valor:i.valor})}}}}
+   return out}
+};
+
+
+const bst=t=>{$("bolSt").textContent=t};
+$("bBol").onclick=()=>{$("bol").classList.add("on");$("bolRes").innerHTML="";bst("");$("bolArq").value="";$("bolFn").textContent="boleto, conta de luz/água, condomínio, Pix"};
+$("bolFecha").onclick=()=>$("bol").classList.remove("on");
+function qrDe(c){try{if(!window.jsQR)return null;const d=c.getContext("2d").getImageData(0,0,c.width,c.height);const r=jsQR(d.data,c.width,c.height);return r?r.data:null}catch(e){return null}}
+$("bolArq").onchange=async()=>{const f=$("bolArq").files[0];if(!f)return;$("bolFn").textContent=f.name;$("bolRes").innerHTML="";
+  try{let txt="",cs=[];
+    if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){const lib=window.pdfjsLib;if(!lib)throw new Error("leitor de PDF não carregou");bst("Lendo o PDF…");
+      const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+      for(let p=1;p<=Math.min(doc.numPages,6);p++){const pg=await doc.getPage(p);txt+=pdfLines((await pg.getTextContent()).items).join("\n")+"\n"}
+      let achados=BL.achar(txt);
+      if(!achados.length){for(let p=1;p<=Math.min(doc.numPages,3);p++)cs.push(await pageCanvas(await doc.getPage(p)))}
+      else return mostraBol(achados)}
+    else cs=[await imgCanvas(f)];
+    let qr="";for(const c of cs){const q=qrDe(c);if(q)qr+=q+"\n"}
+    let achados=BL.achar(qr);if(achados.length)return mostraBol(achados);
+    for(let i=0;i<cs.length;i++){ocrMsg=`Lendo a imagem ${cs.length>1?(i+1)+" de "+cs.length:""}…`;bst(ocrMsg);txt+=await ocr(cs[i])+"\n";achados=BL.achar(txt);if(achados.length)break}
+    mostraBol(achados)}catch(e){bst("Não deu: "+((e&&e.message)||e)+".")}};
+let BOLS=[];
+function mostraBol(l){BOLS=l;if(!l.length){bst("Não encontrei código de boleto nem Pix válido. Tente o PDF original do banco ou uma foto mais nítida da linha de números.");return}
+  bst(l.length===1?"Código encontrado:":`${l.length} códigos encontrados:`);
+  $("bolRes").innerHTML=l.map((o,i)=>`<div class="bc"><div class="row"><b>${esc(o.tipo)}</b><span class="v">${o.valor?esc(brl(o.valor)):""}</span></div>${o.venc?`<span class="lbl">Vencimento ${esc(o.venc)}</span>`:""}${o.nome?`<span class="lbl">${esc(o.nome)}</span>`:""}<code class="${o.tipo.startsWith("Pix")?"pix":""}">${esc(o.mostra)}</code><button class="pri" data-bc="${i}">Copiar código</button></div>`).join("")}
+$("bolRes").addEventListener("click",async e=>{const b=e.target.closest("[data-bc]");if(!b)return;const o=BOLS[+b.dataset.bc];
+  try{await navigator.clipboard.writeText(o.copia);b.textContent="Copiado ✓";toast("Código copiado. É só colar no app do banco.")}catch(x){const r=document.createRange();const c=b.previousElementSibling;r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Segure e copie o código selecionado")}});
 
 /* ---------- backup ---------- */
 $("bBak").onclick=()=>{const b=new Blob([JSON.stringify({R,F,cartoes:CARD,v:1})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="meus-gastos-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
