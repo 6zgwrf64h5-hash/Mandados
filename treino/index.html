@@ -212,7 +212,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0');
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+pad(s%60)};
 const hms=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+':'+pad(m)+':'+pad(s%60):m+':'+pad(s%60)};
-const KEY='meutreino.v1', RING=339.29, APPV='30/11 · 17h15';
+const KEY='meutreino.v1', RING=339.29, APPV='07/12 · 21h55';
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})}catch(e){}
 
 function seed(){
@@ -549,7 +549,7 @@ function vWorkout(){
   const tm=t.memo&&!a.entries.length?`<div class="note memo">📝 <b>Observação do último ${esc(t.name)}:</b> ${esc(t.memo)}</div>`:'';
   return `${tm}${chips}${box}${fez}
   <section class="ex">${ph==='rest'?'<small class="lab">Próxima</small>':''}<h2 class="h2s">${esc(ex.n)}</h2>
-  <div class="mrow2"><div class="dots">${ex.sets.map((_,i)=>`<span class="dot ${i<dn?'ok':''} ${i===a.seti?'cur':''}">${i+1}</span>`).join('')}</div><span class="meta">${over?'Concluído':TMP(ex)?`<b>${mmss(ex.dur||240)}</b> corrido`:`meta <b>${esc(s.t)}</b> reps`}</span></div>
+  <div class="mrow2"><div class="dots">${ex.sets.map((_,i)=>`<span class="dot ${i<dn?'ok':''} ${i===a.seti?'cur':''}">${i+1}</span>`).join('')}</div><span class="meta">${over?'Concluído':TMP(ex)?`<b>${mmss(ex.dur||240)}</b> corrido`:(/\d/.test(s.t)?`meta <b>${esc(s.t)}</b> reps`:`<b>${esc(s.t)}</b> · meta <b>${s.r}</b> reps`)}</span></div>
   ${ex.note&&ph!=='rest'?`<div class="note sm">${esc(ex.note)}</div>`:''}
   ${ex.memo?`<div class="hint memo">📝 <b>Sua observação:</b> ${esc(ex.memo)}</div>`:''}
   ${TMP(ex)?'':!over&&s.adj&&s.adj.to===+a.cur.w?`<div class="hint A">Peso ajustado no último treino: <b>${nf(s.adj.from)} → ${nf(s.adj.to)}${uW(ex.u)}</b></div>`:ls?`<div class="hint ${ls.f||''}">Última vez: <b>${one({...ls,f:0})}</b>${ls.f?' · '+HINT[ls.f]:''}</div>`:''}
