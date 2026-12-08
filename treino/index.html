@@ -76,7 +76,7 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .nxd{color:var(--ok)}
 .tbar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px;margin:4px 0 10px}
 .tbar .ring{width:66px;height:66px;flex:none}.tbar .tinfo{flex:1;line-height:1}.tbar .big{font-size:46px}
-.tbar>button{min-width:112px;height:54px;font-weight:600}
+.tbar .tbtn{display:flex;flex-direction:column;gap:6px}.tbar .tbtn button{min-width:118px;height:44px;font-weight:600}
 .tbar.set .prg{stroke:var(--ok)}.tbar.warn .prg{stroke:var(--warn)}.tbar.paused .big{opacity:.45}
 .ex{padding:12px 14px}.h2s{font:700 23px/1.1 'Barlow Condensed',sans-serif;margin:0}
 .mrow2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 2px}.mrow2 .dots{margin:0;gap:6px}.mrow2 .dot{width:26px;height:26px;font-size:13px}
@@ -212,7 +212,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0');
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+pad(s%60)};
 const hms=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+':'+pad(m)+':'+pad(s%60):m+':'+pad(s%60)};
-const KEY='meutreino.v1', RING=339.29, APPV='07/12 · 21h55';
+const KEY='meutreino.v1', RING=339.29, APPV='07/12 · 22h20';
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})}catch(e){}
 
 function seed(){
@@ -537,7 +537,7 @@ function vWorkout(){
   if(r){const rem=remOf(r),el=r.dur-rem,pr=ph==='set'?r.exec-el:rem,pd=ph==='set'?r.exec:r.dur-r.exec;
     box=`<section class="tbar ${ph} ${r.paused?'paused':''} ${ph==='rest'&&rem<=10?'warn':''}" id="restbox"><div class="ring"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="prg" id="rr" cx="60" cy="60" r="54" stroke-dasharray="${RING}" style="stroke-dashoffset:${RING*(1-pr/pd)}"/></svg></div>
     <div class="tinfo"><div class="big" id="rt">${mmss(pr)}</div><small id="tl">${r.paused?pzTxt():ph==='set'?(TMP(ex)?'aquecimento':'fazendo a série'):'descanso'}</small></div>
-    <button data-a="rp" class="${r.paused?'pri':''}">${r.paused?'Retomar':'Pausar'}</button></section>`}
+    <div class="tbtn"><button data-a="rp" class="${r.paused?'pri':''}">${r.paused?'Retomar':'Pausar'}</button><button data-a="adv">Adiantar ⏭</button></div></section>`}
   const mine=a.entries.map((e,i)=>({e,i})).filter(x=>x.e.ex===ex.id);
   let fez='';
   if(ph==='rest'){const e=a.entries.at(-1);if(e&&TMP(e))fez=`<section class="ex fez"><small class="lab">Você fez · ${esc(short(e.n))} ✓</small></section>`;else if(e)fez=`<section class="ex fez"><small class="lab">Você fez · S${e.s+1} · ${esc(short(e.n))}</small>
@@ -875,7 +875,7 @@ const A={
     else{const e=a.entries.at(-1);if(!e)return;const f=k[1];e[f]=Math.max(0,Math.round((+e[f]+ +d)*10)/10);syncPlan(e);save();render();msUpd();const el=$(ids[k]);if(el)el.value=e[f];return}
     save();msUpd()},
   feel:v=>{const e=db.active.entries.at(-1);if(!e)return;e.f=e.f===v?undefined:v;save();render()},
-  rp:()=>toggleRest(false),radd:v=>addRest(+v),rskip:()=>cycleEnd(false),
+  rp:()=>toggleRest(false),radd:v=>addRest(+v),rskip:()=>cycleEnd(false),adv:()=>{const a=db.active,r=a&&a.rest;if(!r)return;if(r.pAt){a.pauseMs=(a.pauseMs||0)+(Date.now()-r.pAt);delete r.pAt}if(r.paused){r.paused=false;r.endAt=Date.now()+(r.left||0)*1000}if(r.reg)cycleEnd(false);else finishNow()},
   undo:v=>{const a=db.active,e=a.entries[+v];if(!e)return;a.entries.splice(+v,1);const i=T(a.tid).ex.findIndex(x=>x.id===e.ex);if(i===a.exi){a.seti=doneCount(i);setCur()}save();render();toast('Série removida')},
   quit:()=>openModal(`<h3>Encerrar treino?</h3><p>${db.active.entries.length} séries registradas até agora.</p><div class="acts"><button class="pri" data-a="finish">Encerrar e salvar</button><button class="danger" data-a="discard">Descartar treino</button><button data-a="closem">Voltar</button></div>`),
   finish,discard,
