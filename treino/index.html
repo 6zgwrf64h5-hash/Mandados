@@ -212,7 +212,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0');
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+pad(s%60)};
 const hms=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+':'+pad(m)+':'+pad(s%60):m+':'+pad(s%60)};
-const KEY='meutreino.v1', RING=339.29, APPV='07/12 · 22h20';
+const KEY='meutreino.v1', RING=339.29, APPV='10/12 · 14h10';
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})}catch(e){}
 
 function seed(){
@@ -226,7 +226,8 @@ function seed(){
       E('Rosca direta halter banco inclinado','kg',180,'',[['10',9,10],['10',9,10],['6–8',9,8]]),
       E('Rosca Scott barra W','kg',180,'Aparelho encostado na parede. Excêntrica lenta (3s), cotovelos fixos, sem roubo. Falha (RIR 0–1) só na última. Decida a carga pelo rendimento da série anterior.',[['pesada',35,9],['pesada',35,8],['falha',35,7]]),
       E('Crunch máquina','kg',180,'',x3('12',50,12)),
-      E('Abdominal inferior no banco','corpo',180,'',x3('15–20',0,20))]},
+      E('Abdominal inferior no banco','corpo',180,'',x3('15–20',0,20)),
+      E('Rosca unilateral na máquina (braço direito)','kg',120,'Só o braço direito, para equiparar com o esquerdo. Descida lenta (3 s), pare a 1–2 reps da falha.',[['10–12',0,12],['10–12',0,12]])]},
     {id:'B',name:'Treino B',sub:'Pernas',color:'#22c55e',note:'',ex:[
       E('Hack machine pés próximos','kg',180,'',[['15–20',10,20],['10',15,10],['6–8',20,6]]),
       E('Levantamento terra sumô na máquina','kg',180,'Pés afastados, pontas para fora, coluna neutra. Suba empurrando o chão e contraia o glúteo no topo.',[['8–10',0,10],['8–10',0,10],['8–10',0,10]]),
@@ -253,7 +254,7 @@ function seed(){
       E('Supino máquina','kg',180,'',[['10–12',0,12],['10–12',0,12],['8–10',0,10]]),
       E('Encolhimento com halteres','kg',120,'Suba os ombros em direção às orelhas, segure 1 s em cima e desça devagar. Não gire os ombros.',[['12–15',0,15],['12–15',0,15]]),
       E('Paralelas (opcional)','corpo',180,'Só se sobrar energia.',[['falha',0,10],['falha',0,10]])]}
-  ],log:[],active:null,cfg:{},v:10};
+  ],log:[],active:null,cfg:{},v:11};
 }
 
 let db=null;
@@ -291,6 +292,9 @@ if(db.v<10){const D=db.plan.find(t=>t.id==='D');
   if(D&&!D.ex.some(e=>/encolhimento/i.test(e.n))){const i=D.ex.findIndex(e=>/paralela/i.test(e.n));
     D.ex.splice(i<0?D.ex.length:i,0,{id:uid(),n:'Encolhimento com halteres',u:'kg',rest:120,note:'Suba os ombros em direção às orelhas, segure 1 s em cima e desça devagar. Não gire os ombros.',sets:[{t:'12–15',w:0,r:15},{t:'12–15',w:0,r:15}]})}
   db.v=10;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+if(db.v<11){const A=db.plan.find(t=>t.id==='A');   /* bíceps direito extra no fim do A */
+  if(A&&!A.ex.some(e=>/unilateral/i.test(e.n)))A.ex.push({id:uid(),n:'Rosca unilateral na máquina (braço direito)',u:'kg',rest:120,note:'Só o braço direito, para equiparar com o esquerdo. Descida lenta (3 s), pare a 1–2 reps da falha.',sets:[{t:'10–12',w:0,r:12},{t:'10–12',w:0,r:12}]});
+  db.v=11;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 db.cfg=Object.assign({exec:20},db.cfg||{});
 Object.assign(db.cfg,{voice:true,beep:true,wake:true,music:true,minute:true,mvoice:false,myvoice:true}); /* configuração única: música + voz importada + tela ligada */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
